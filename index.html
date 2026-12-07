@@ -1252,6 +1252,19 @@ const teamHistoryCard = t => historyCard(teamHistory(t).map(b=>hBadge(b,false)),
 const playerHistoryCard = p => historyCard(playerHistory(p).map(b=>hBadge(b,false)), "History watch",
   `Where his numbers would rank among every qualifying Big East season since 2018–19, if the season ended today. Early-season numbers include non-conference games, so they tend to settle once Big East play starts.`);
 
+// Week page: numbers that would break a record, as one compact table.
+const cap1 = s => s.charAt(0).toUpperCase()+s.slice(1);
+function recordWatch(list){
+  if(!list.length) return "";
+  const row = b => {
+    if(b.kind==="team") return `<tr><td>${lchip(b.t.name)}<a href="#team-${b.t.id}" data-season="${LIVE}">${esc(b.t.name)}</a></td><td style="text-align:left">${cap1(b.x.noun)}</td><td><b>${b.x.fmt(b.v)}</b></td><td>${b.x.fmt(b.best.m[b.x.k])}</td><td style="text-align:left">${esc(b.best.name)}, ${sLabel(b.best.season)}</td></tr>`;
+    return `<tr><td>${lchip(b.p.team)}${lplink(b.p)}</td><td style="text-align:left">${cap1(HPL_LABEL[b.k])}</td><td><b>${hpFmt(b.k,b.v)}</b></td><td>${hpFmt(b.k,b.best[b.k])}</td><td style="text-align:left">${esc(b.best.name)} (${esc(b.best.team)}), ${sLabel(b.best.season)}</td></tr>`;
+  };
+  return `<section class="card" style="margin-bottom:16px"><h3>Record watch</h3>
+    <div class="q">Each of these would beat the best mark of any Big East team or player since 2018–19, if the season ended today. Early-season numbers include non-conference games, so expect some to come back to earth once Big East play starts. Team and player pages also show numbers close to the record.</div>
+    <div class="tablebox"><table><thead><tr><th scope="col">Team or player</th><th scope="col" style="text-align:left">Stat</th><th scope="col">Now</th><th scope="col">Record</th><th scope="col" style="text-align:left">Record holder</th></tr></thead>
+    <tbody>${list.map(row).join("")}</tbody></table></div></section>`;
+}
 function vWeek(){
   const S2 = allSnaps(), n = S2.length - 1;
   const i = Math.min(Math.max(1, state.wk || n), n);
@@ -1268,7 +1281,9 @@ function vWeek(){
   const hw = [];
   DATA[LIVE].TEAMS.forEach(t=>teamHistory(t).forEach(b=>hw.push(b)));
   DATA[LIVE].P.forEach(p=>playerHistory(p).forEach(b=>hw.push(b)));
-  const hwTop = hw.filter(b=>b.r===1).sort((a,b)=>hMargin(b)-hMargin(a)).slice(0,8);
+  // Net rating records always make the list (it's the headline team number); the rest by how far past the old record.
+  const ones = hw.filter(b=>b.r===1), netRec = ones.filter(b=>b.kind==="team" && b.x.k==="net");
+  const hwTop = netRec.concat(ones.filter(b=>!netRec.includes(b)).sort((a,b)=>hMargin(b)-hMargin(a))).slice(0,8);
   const wkOpts = S2.slice(1).map((s,j)=>`<option value="${j+1}" ${j+1===i?"selected":""}>${S2[j].d} to ${s.d} updates</option>`).reverse().join("");
   return `${live?"":`<p class="eyebrow" style="margin:0 0 10px">Week in Review always covers the ${sLabel(LIVE)} season in progress.</p>`}
   <h2 class="view">Week in Review</h2>
@@ -1293,7 +1308,7 @@ function vWeek(){
     <ol class="movers">${down.filter(x=>x.d<0).map(x=>`<li>${lchip(x.team)}${lplink(x.p)}<span class="num">${f1(x.ppgA)} → <b>${f1(x.ppgB)}</b> <small class="down">▼${D1(-x.d)}</small></span></li>`).join("")||"<li>No drops this week.</li>"}</ol></section>
   </div>
   <section class="card" style="margin:16px 0"><h3>Scoring race</h3><div class="q">Season points per game for today's top five scorers, at each weekly update.</div><div class="chartbox">${scoringRace()}</div></section>
-  ${historyCard(hwTop.map(b=>hBadge(b,true)), "History watch", `The ${hwTop.length} numbers furthest past the record of any complete Big East season since 2018–19, if the season ended today. Early-season numbers lean on non-conference schedules, so expect many to come back to earth once Big East play starts. Team and player pages list every number in the top ${H_TEAM_TOP} (teams) or top ${H_PLAYER_TOP} (players).`)}`;
+  ${recordWatch(hwTop)}`;
 }
 
 function render(){
